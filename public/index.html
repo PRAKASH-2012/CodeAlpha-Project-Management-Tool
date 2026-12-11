@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f7fb">
+  <title>TaskBoard Lite Pro</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar"><div class="brand">✦ TaskBoard <span>Pro</span></div><div id="userArea"></div></div>
+  <main>
+    <section id="authView" class="auth-wrap">
+      <div class="intro"><p class="eyebrow">WORK TOGETHER. GET IT DONE.</p><h1>Your team's work,<br><em>all in one place.</em></h1><p>Create projects, assign tasks and keep every conversation connected to the work.</p></div>
+      <div class="panel auth-panel"><div class="tabs"><button class="tab active" data-mode="login">Log in</button><button class="tab" data-mode="register">Create account</button></div>
+        <form id="authForm"><div id="nameField" class="field hidden"><label>Your name</label><input name="name" placeholder="e.g. Prakash"></div>
+          <div class="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div>
+          <div class="field"><label>Password</label><input name="password" type="password" required minlength="6" placeholder="At least 6 characters"></div>
+          <button class="primary full" type="submit" id="authSubmit">Log in</button><p id="authMessage" class="message"></p></form>
+      </div>
+    </section>
+    <section id="appView" class="hidden">
+      <aside class="sidebar">
+        <p class="eyebrow">WORKSPACE</p>
+        <button class="nav-link active" data-view="dashboardView">⌂ <span>Overview</span></button>
+        <button class="nav-link" data-view="projectsSection">▦ <span>Projects</span></button>
+        <button class="nav-link" data-view="activitySection">◷ <span>Activity</span></button>
+        <div class="sidebar-bottom"><span class="online-dot"></span><span id="connectionLabel">Connected</span><button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">☾</button></div>
+      </aside>
+      <div class="workspace">
+        <header class="workspace-header">
+          <div><p class="eyebrow">YOUR WORKSPACE</p><h1 id="pageHeading">Overview</h1></div>
+          <div class="header-actions">
+            <label class="global-search">⌕ <input id="globalSearch" placeholder="Search projects and tasks"></label>
+            <div class="notification-wrap"><button class="icon-button" id="notificationBtn" aria-label="Notifications">♧<span id="notificationCount" class="notification-count hidden"></span></button><div id="notificationPanel" class="notification-panel hidden"></div></div>
+            <button class="profile-button" id="profileButton" aria-label="Open profile"></button>
+            <button class="outline" id="logout">Log out</button>
+          </div>
+        </header>
+        <section id="dashboardView" class="view-section">
+          <div class="heading"><div><p class="muted" id="welcomeText">Here’s your team's progress at a glance.</p></div><button class="primary" id="dashboardNewProject">＋ New project</button></div>
+          <div id="statsGrid" class="stats-grid"></div>
+          <div class="section-heading"><div><h2>Projects</h2><p class="muted">Keep your team moving forward.</p></div><button class="text-button" data-go="projectsSection">View all →</button></div>
+          <div id="dashboardProjects" class="project-grid"></div>
+          <div class="activity-preview"><div class="section-heading"><div><h2>Recent activity</h2><p class="muted">The latest updates across your workspace.</p></div><button class="text-button" data-go="activitySection">View activity →</button></div><div id="recentActivity"></div></div>
+        </section>
+        <section id="projectsSection" class="view-section hidden">
+          <div class="heading"><div><p class="muted">Plan tasks and move your work forward.</p></div><button class="primary" id="newProjectBtn">＋ New project</button></div>
+          <div class="filter-row"><input id="projectSearch" class="search-input" placeholder="Search projects"><span id="projectResultCount" class="muted"></span></div>
+          <div id="projectList" class="project-grid"></div>
+        </section>
+        <section id="activitySection" class="view-section hidden">
+          <div class="section-heading"><div><h2>Activity history</h2><p class="muted">A timeline of your team's work.</p></div></div><div id="activityList" class="activity-list"></div>
+        </section>
+      <section id="boardView" class="hidden board-section">
+        <div class="board-head"><div><button class="back" id="backBtn">← All projects</button><h2 id="boardTitle"></h2><p id="boardDescription" class="muted"></p><div id="memberAvatars" class="member-avatars"></div><div id="onlineMembers" class="online-members"></div></div><div class="board-head-actions"><button class="outline" id="chatBtn">☷ Team chat</button><button class="outline" id="addMemberBtn">＋ Invite</button></div></div>
+        <div class="board-tools"><span class="muted">PROJECT BOARD</span><div class="board-filters"><select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>To Do</option><option>In Progress</option><option>Done</option></select><select id="priorityFilter" aria-label="Filter by priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><select id="assigneeFilter" aria-label="Filter by assignee"><option value="">Anyone</option></select><select id="dueFilter" aria-label="Filter by due date"><option value="">Any due date</option><option value="overdue">Overdue</option><option value="week">Due this week</option><option value="none">No due date</option></select><button class="primary" id="newTaskBtn">＋ Add task</button></div></div>
+        <div id="columns" class="columns"></div>
+      </section>
+      </div>
+    </section>
+  </main>
+  <div id="modal" class="modal hidden"><div class="modal-card"><button class="close" id="closeModal">×</button><h2 id="modalTitle"></h2><form id="modalForm"></form></div></div>
+  <script src="/socket.io/socket.io.js"></script><script src="app.js"></script>
+</body></html>
