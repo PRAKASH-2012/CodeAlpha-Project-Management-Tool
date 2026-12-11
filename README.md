@@ -41,6 +41,15 @@ A responsive collaborative project and task manager with a clean purple-and-whit
 
 In the VS Code terminal, environment variables in `.env` are loaded automatically. For a production deployment, configure `JWT_SECRET` and `MONGODB_URI` in the host's secret/environment settings; do not commit `.env`.
 
+## Deploy to Vercel
+
+1. Create a MongoDB Atlas cluster and database user. Allow connections from Vercel (or use Atlas Network Access according to your security requirements), then copy the connection URI without sharing it in source control.
+2. Import `PRAKASH-2012/CodeAlpha-Project-Management-Tool` into Vercel. Vercel detects the Express app and serves the files in `public/`.
+3. In the Vercel project settings, add `JWT_SECRET` as a long, unique secret and `MONGODB_URI` as the Atlas connection URI for **Production**, **Preview**, and **Development** as needed.
+4. Deploy the project. Production startup intentionally fails closed if either variable is missing. Do not use JSON-file mode for production.
+
+The Socket.IO MongoDB adapter uses MongoDB change streams to coordinate realtime events between server instances. This requires an Atlas replica set (Atlas clusters provide one). Vercel WebSockets are in public beta; the client uses the WebSocket transport and reconnects/resubscribes when a connection closes.
+
 ## MongoDB and existing data
 
 When `MONGODB_URI` is set, the app connects to MongoDB and stores users, projects, tasks, comments, notifications, activity records, and chat messages in separate collections. On the first connection to an empty database, it imports existing `data.json` users, projects, tasks, and comments when that file is present.

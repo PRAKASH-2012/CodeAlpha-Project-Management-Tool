@@ -6,6 +6,7 @@ const path = require("path");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
+const { createAdapter } = require("@socket.io/mongo-adapter");
 const models = require("./models");
 
 const app = express();
@@ -18,9 +19,7 @@ const STATUS = ["To Do", "In Progress", "Done"];
 const PRIORITIES = ["High", "Medium", "Low"];
 const ROLES = ["Admin", "Project Manager", "Member"];
 let mongoReady = false;
-if (process.env.NODE_ENV === "production" && (!process.env.JWT_SECRET || process.env.JWT_SECRET === "change-this-secret-before-deployment")) {
-  throw new Error("Set a strong JWT_SECRET before running in production.");
-}
+let storageReady = Promise.resolve();
 
 app.use(express.json({ limit: "5mb" }));
 app.use((req, res, next) => {
@@ -29,6 +28,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.static(path.join(__dirname, "public")));
+app.use((req, res, next) => {
+  storageReady.then(() => next()).catch(next);
+});
 
 function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function asPlain(doc) { const { _id, __v, ...data } = doc; return { ...data, id: _id }; }
@@ -395,8 +397,10 @@ app.patch("/api/notifications/read", auth, async (req, res, next) => {
 app.get("/api/health", (req, res) => res.json({ ok: true, storage: mongoReady ? "mongodb" : "json" }));
 
 io.use((socket, next) => {
-  try { socket.user = jwt.verify(socket.handshake.auth?.token || "", SECRET); next(); }
-  catch { next(new Error("Unauthorized")); }
+  storageReady.then(() => {
+    try { socket.user = jwt.verify(socket.handshake.auth?.token || "", SECRET); next(); }
+    catch { next(new Error("Unauthorized")); }
+  }).catch(next);
 });
 io.on("connection", socket => {
   const onlineInRoom = room => Array.from(io.sockets.adapter.rooms.get(room) || [])
@@ -434,7 +438,13 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: "An unexpected server error occurred." });
 });
 
-async function start() {
+async function initializeStorage() {
+  if (process.env.NODE_ENV === "production") {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "change-this-secret-before-deployment")
+      throw new Error("Set a strong JWT_SECRET in the deployment environment.");
+    if (!process.env.MONGODB_URI)
+      throw new Error("Set MONGODB_URI to a hosted MongoDB database before deploying.");
+  }
   if (process.env.MONGODB_URI) {
     await models.mongoose.connect(process.env.MONGODB_URI);
     mongoReady = true;
@@ -442,11 +452,28 @@ async function start() {
       const legacy = readLegacy();
       if (legacy.users.length || legacy.projects.length) await saveMongo(legacy);
     }
+    const database = models.mongoose.connection.db;
+    const adapterCollectionName = "socket.io-adapter-events";
+    const exists = await database.listCollections({ name: adapterCollectionName }, { nameOnly: true }).hasNext();
+    if (!exists) {
+      try { await database.createCollection(adapterCollectionName, { capped: true, size: 1e6 }); }
+      catch (error) { if (error.codeName !== "NamespaceExists") throw error; }
+    }
+    io.adapter(createAdapter(database.collection(adapterCollectionName)));
     console.log("Connected to MongoDB.");
   }
+}
+storageReady = initializeStorage();
+storageReady.catch(error => console.error("Storage initialization failed:", error.message));
+
+async function start() {
+  await storageReady;
   server.listen(PORT, () => console.log(`TaskBoard Lite Pro running at http://localhost:${PORT}`));
 }
-start().catch(error => {
-  console.error("Failed to start TaskBoard Lite:", error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  start().catch(error => {
+    console.error("Failed to start TaskBoard Lite:", error);
+    process.exitCode = 1;
+  });
+}
+module.exports = server;

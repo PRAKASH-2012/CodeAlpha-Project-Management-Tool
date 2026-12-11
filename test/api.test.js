@@ -103,3 +103,21 @@ test("authenticated collaboration APIs support projects, tasks, comments, chat, 
   assert.equal((await request(base, `/api/projects/${projectId}/tasks/${taskId}`, { method: "DELETE", token: owner.token })).status, 200);
   assert.equal((await request(base, "/api/projects", { token: owner.token })).data[0].tasks.length, 0);
 });
+
+test("production startup fails closed without JWT and MongoDB configuration", async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "taskboard-pro-config-"));
+  const port = await unusedPort();
+  const child = spawn(process.execPath, [path.join(root, "server.js")], {
+    cwd: root,
+    env: { ...process.env, PORT: String(port), DATA_FILE: path.join(folder, "data.json"), NODE_ENV: "production", JWT_SECRET: "", MONGODB_URI: "" },
+    stdio: "ignore",
+    windowsHide: true
+  });
+  try {
+    const [code] = await once(child, "exit");
+    assert.equal(code, 1);
+  } finally {
+    if (child.exitCode === null) child.kill();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

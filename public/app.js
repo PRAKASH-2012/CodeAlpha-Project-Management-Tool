@@ -359,7 +359,7 @@ function renderNotifications() {
 
 function connectSocket() {
   if (socket) socket.disconnect();
-  socket = window.io({ auth: { token } });
+  socket = window.io({ auth: { token }, transports: ["websocket"] });
   socket.on("connect", () => { $("#connectionLabel").textContent = "Connected"; if (current) socket.emit("project:join", current.id); });
   socket.on("disconnect", () => { $("#connectionLabel").textContent = "Offline"; });
   socket.on("project:update", async event => {
